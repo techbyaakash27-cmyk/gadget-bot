@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🔍 Gadget Link Finder</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* PASTE THIS CSS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .search-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .search-btn:active {
+            transform: translateY(0);
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .product-name {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .product-link {
+            display: block;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            color: #667eea;
+            text-decoration: none;
+            word-break: break-all;
+            border: 2px solid transparent;
+        }
+        
+        .product-link:hover {
+            border-color: #667eea;
+        }
+        
+        .reel-link {
+            display: inline-block;
+            background: #405de6;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            text-decoration: none;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #c33;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                border-radius: 10px;
+            }
+            
+            body {
+                padding: 10px;
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Gadget Link Finder</h1>
+            <p>Enter product code from Instagram reel</p>
+        </div>
+        
+        <div class="input-group">
+            <label for="productCode">Product Code (e.g., gr0, gr1)</label>
+            <input 
+                type="text" 
+                id="productCode" 
+                placeholder="Enter code from video..."
+                autocomplete="off"
+                autofocus>
+        </div>
+        
+        <button class="search-btn" onclick="searchProduct()">
+            🔍 Find Product Link
+        </button>
+        
+        <div class="loading" id="loading">
+            <div class="loader"></div>
+            <p>Searching in database...</p>
+        </div>
+        
+        <div class="result" id="result">
+            <!-- Results appear here -->
+        </div>
+    </div>
+
+    <script>
+        // ⭐⭐⭐ CONFIGURATION ⭐⭐⭐
+        // ONLY CHANGE THESE TWO LINES:
+        const GOOGLE_SHEET_ID = '1qeSzOv7XO4bllWQSvrIb0dYBH4achU6O_aC-lRoFWy8';
+        const GOOGLE_API_KEY = 'AIzaSyBzmQCXUCFRQKuzi0W_eJ0rnQaJYTrj0Io';
+        // ⭐⭐⭐ STOP EDITING ⭐⭐⭐
+        
+        async function searchProduct() {
+            const code = document.getElementById('productCode').value.trim().toLowerCase();
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            if (!code) {
+                alert('Please enter a product code!');
+                return;
+            }
+            
+            // Show loading
+            loading.style.display = 'block';
+            result.className = 'result';
+            
+            try {
+                // Fetch from Google Sheets
+                const product = await fetchFromGoogleSheets(code);
+                
+                // Hide loading
+                loading.style.display = 'none';
+                
+                if (product) {
+                    // Show result
+                    result.innerHTML = `
+                        <div class="product-name">🎯 ${product.name}</div>
+                        <a href="${product.link}" target="_blank" class="product-link">
+                            ${product.link}
+                        </a>
+                        ${product.reel ? `
+                        <div style="margin-top: 15px;">
+                            <a href="${product.reel}" target="_blank" class="reel-link">
+                                📹 Watch Original Reel
+                            </a>
+                        </div>
+                        ` : ''}
+                        <div style="margin-top: 20px; display: flex; gap: 10px;">
+                            <button onclick="copyToClipboard('${product.link}')" 
+                                    style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                                📋 Copy Link
+                            </button>
+                            <button onclick="window.open('${product.link}', '_blank')" 
+                                    style="padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                                🔗 Open Now
+                            </button>
+                        </div>
+                    `;
+                    result.className = 'result show';
+                } else {
+                    result.innerHTML = `
+                        <div class="error">
+                            <strong>❌ Product not found!</strong><br><br>
+                            Check if you entered the code correctly.<br>
+                            Example codes: gr0, gr1, gr2
+                        </div>
+                    `;
+                    result.className = 'result show';
+                }
+                
+            } catch (error) {
+                loading.style.display = 'none';
+                result.innerHTML = `
+                    <div class="error">
+                        <strong>⚠️ Connection Error</strong><br><br>
+                        Please check your internet connection and try again.
+                    </div>
+                `;
+                result.className = 'result show';
+                console.error('Error:', error);
+            }
+        }
+        
+        async function fetchFromGoogleSheets(code) {
+            // Google Sheets API URL
+            const url = `https://sheets.googleapis.com/v4/spreadsheets/${GOOGLE_SHEET_ID}/values/Sheet1?key=${GOOGLE_API_KEY}`;
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (!data.values) return null;
+            
+            // Find product by code (Column B)
+            for (let i = 1; i < data.values.length; i++) {
+                const row = data.values[i];
+                if (row[1] && row[1].toLowerCase() === code) {
+                    return {
+                        code: row[1],
+                        name: row[2] || 'No name',
+                        link: row[3] || '#',
+                        reel: row[4] || null
+                    };
+                }
+            }
+            
+            return null;
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ Link copied to clipboard!');
+            }).catch(err => {
+                console.error('Copy failed:', err);
+                alert('⚠️ Could not copy. Please copy manually.');
+            });
+        }
+        
+        // Enter key support
+        document.getElementById('productCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchProduct();
+            }
+        });
+    </script>
+</body>
+</html>
